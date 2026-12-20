@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KLineChart Crypto Live</title>
+  <script src="https://cdn.jsdelivr.net/npm/klinecharts@9.8.12/dist/umd/klinecharts.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0f17;
+      --panel: #111827;
+      --border: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.02em;
+      margin-right: 6px;
+    }
+    select, input, button {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+    input { width: 88px; text-transform: uppercase; }
+    button { cursor: pointer; }
+    button:hover { border-color: var(--accent); }
+    button.active { background: #0c4a6e; border-color: var(--accent); color: #fff; }
+    .indicators {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 14px;
+      background: #0e1420;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .stats {
+      margin-left: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .stats strong { color: var(--text); font-weight: 600; }
+    .badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #14532d;
+      color: #86efac;
+    }
+    .badge.err { background: #7f1d1d; color: #fecaca; }
+    #chart {
+      flex: 1;
+      width: 100%;
+      min-height: 420px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="brand">KLineChart Crypto Live</span>
+    <select id="exchange">
+      <option value="hyperliquid">Hyperliquid (Perps, WS)</option>
+      <option value="binance">Binance (Spot)</option>
+      <option value="bybit">Bybit (Spot)</option>
+      <option value="okx">OKX (Spot)</option>
+      <option value="bitget">Bitget (Spot)</option>
+      <option value="kucoin">KuCoin (Spot)</option>
+      <option value="gateio">Gate.io (Spot)</option>
+      <option value="coinbase">Coinbase (Spot)</option>
+      <option value="kraken">Kraken (Spot)</option>
+      <option value="htx">HTX (Linear Swap)</option>
+    </select>
+    <input id="symbol" value="BTC" aria-label="Base symbol" />
+    <select id="interval">
+      <option value="1m" selected>1m</option>
+      <option value="5m">5m</option>
+      <option value="15m">15m</option>
+      <option value="1h">1h</option>
+      <option value="4h">4h</option>
+      <option value="1d">1d</option>
+    </select>
+    <button id="loadBtn">Load</button>
+    <span id="status" class="badge">Connecting...</span>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div class="indicators">
+    <span>Overlay:</span>
+    <button data-ind="MA" data-main="1" class="active">MA</button>
+    <button data-ind="EMA" data-main="1">EMA</button>
+    <button data-ind="BOLL" data-main="1">BOLL</button>
+    <span style="margin-left:8px;">Sub-pane:</span>
+    <button data-ind="VOL" data-main="0" class="active">VOL</button>
+    <button data-ind="MACD" data-main="0">MACD</button>
+    <button data-ind="RSI" data-main="0">RSI</button>
+    <button data-ind="KDJ" data-main="0">KDJ</button>
+  </div>
+
+  <div id="chart"></div>
+
+  <script>
+    const chart = klinecharts.init('chart');
+    chart.setStyles({
+      grid: { horizontal: { color: '#1f2937' }, vertical: { color: '#1f2937' } },
+      candle: {
+        bar: {
+          upColor: '#22c55e',
+          downColor: '#ef4444',
+          upBorderColor: '#22c55e',
+          downBorderColor: '#ef4444',
+          upWickColor: '#22c55e',
+          downWickColor: '#ef4444',
+        },
+      },
+    });
+
+    const activeMain = new Set(['MA']);
+    const activeSub = new Map();
+    chart.createIndicator('MA', true, { id: 'candle_pane' });
+    activeSub.set('VOL', chart.createIndicator('VOL', false));
+
+    document.querySelectorAll('.indicators button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const name = btn.dataset.ind;
+        const isMain = btn.dataset.main === '1';
+        if (isMain) {
+          if (activeMain.has(name)) {
+            chart.removeIndicator('candle_pane', name);
+            activeMain.delete(name);
+            btn.classList.remove('active');
+          } else {
+            chart.createIndicator(name, true, { id: 'candle_pane' });
+            activeMain.add(name);
+            btn.classList.add('active');
+          }
+        } else {
+          if (activeSub.has(name)) {
+            chart.removeIndicator(activeSub.get(name), name);
+            activeSub.delete(name);
+            btn.classList.remove('active');
+          } else {
+            const paneId = chart.createIndicator(name, false);
+            activeSub.set(name, paneId);
+            btn.classList.add('active');
+          }
+        }
+      });
+    });
+
+    const exchangeEl = document.getElementById('exchange');
+    const symbolEl = document.getElementById('symbol');
+    const intervalEl = document.getElementById('interval');
+    const loadBtn = document.getElementById('loadBtn');
+    const statusEl = document.getElementById('status');
+    const statsEl = document.getElementById('stats');
+
+    let stream = null;
+
+    function setStatus(text, isError = false) {
+      statusEl.textContent = text;
+      statusEl.className = isError ? 'badge err' : 'badge';
+    }
+
+    async function loadChart() {
+      if (stream) {
+        stream.close();
+        stream = null;
+      }
+      statsEl.innerHTML = '';
+      const exchange = exchangeEl.value;
+      const symbol = (symbolEl.value || 'BTC').trim().toUpperCase();
+      symbolEl.value = symbol;
+      const interval = intervalEl.value;
+      setStatus('Loading...');
+
+      try {
+        const res = await fetch(`/api/candles?exchange=${encodeURIComponent(exchange)}&symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=180`);
+        const data = await res.json();
+        if (!res.ok || !Array.isArray(data.bars)) {
+          throw new Error(data.error || 'Failed to load candles');
+        }
+        chart.applyNewData(data.bars);
+        const last = data.bars[data.bars.length - 1];
+        if (last) {
+          statsEl.innerHTML = `<span>Last <strong>${last.close}</strong></span><span>Bars <strong>${data.bars.length}</strong></span>`;
+        }
+      } catch (err) {
+        setStatus(err.message || 'Load error', true);
+        return;
+      }
+
+      stream = new EventSource(`/api/stream?exchange=${encodeURIComponent(exchange)}&symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}`);
+      stream.addEventListener('ready', (e) => {
+        const info = JSON.parse(e.data);
+        setStatus(info.mode === 'websocket' ? 'WS live' : 'REST live');
+      });
+      stream.addEventListener('bar', (e) => {
+        const bar = JSON.parse(e.data);
+        chart.updateData(bar);
+      });
+      stream.addEventListener('ctx', (e) => {
+        const c = JSON.parse(e.data);
+        const fundingPct = (Number(c.funding) * 100).toFixed(4) + '%';
+        statsEl.innerHTML =
+          `<span>Mark <strong>${Number(c.markPx).toLocaleString()}</strong></span>` +
+          `<span>Oracle <strong>${Number(c.oraclePx).toLocaleString()}</strong></span>` +
+          `<span>Funding <strong>${fundingPct}</strong></span>` +
+          `<span>OI <strong>${Math.round(Number(c.openInterest)).toLocaleString()}</strong></span>`;
+      });
+      stream.addEventListener('error', () => {
+        setStatus('Reconnecting...', true);
+      });
+    }
+
+    loadBtn.addEventListener('click', loadChart);
+    exchangeEl.addEventListener('change', loadChart);
+    intervalEl.addEventListener('change', loadChart);
+    symbolEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') loadChart();
+    });
+    window.addEventListener('resize', () => chart.resize());
+
+    loadChart();
+  </script>
+</body>
+</html>
