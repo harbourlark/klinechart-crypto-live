@@ -20,6 +20,58 @@ const INTERVAL_MS: Record<CandleInterval, number> = {
   '1d': 86_400_000,
 };
 
+interface ClientCache {
+  hyperliquid?: HyperliquidClient;
+  binance?: BinanceClient;
+  bybit?: BybitClient;
+  okx?: OkxClient;
+  bitget?: BitgetClient;
+  kucoin?: KucoinSpotClient;
+  gateio?: GateClient;
+  coinbase?: CoinbaseClient;
+  kraken?: KrakenSpotClient;
+  htx?: HtxFuturesClient;
+}
+
+const clients: ClientCache = {};
+
+function getHyperliquidClient(): HyperliquidClient {
+  return (clients.hyperliquid ??= new HyperliquidClient());
+}
+function getBinanceClient(): BinanceClient {
+  return (clients.binance ??= new BinanceClient());
+}
+function getBybitClient(): BybitClient {
+  return (clients.bybit ??= new BybitClient());
+}
+function getOkxClient(): OkxClient {
+  return (clients.okx ??= new OkxClient());
+}
+function getBitgetClient(): BitgetClient {
+  return (clients.bitget ??= new BitgetClient());
+}
+function getKucoinClient(): KucoinSpotClient {
+  return (clients.kucoin ??= new KucoinSpotClient());
+}
+function getGateClient(): GateClient {
+  return (clients.gateio ??= new GateClient());
+}
+function getCoinbaseClient(): CoinbaseClient {
+  return (clients.coinbase ??= new CoinbaseClient());
+}
+function getKrakenClient(): KrakenSpotClient {
+  return (clients.kraken ??= new KrakenSpotClient());
+}
+function getHtxClient(): HtxFuturesClient {
+  return (clients.htx ??= new HtxFuturesClient());
+}
+
+export function clearClientCache(): void {
+  for (const key of Object.keys(clients) as (keyof ClientCache)[]) {
+    delete clients[key];
+  }
+}
+
 function makeBar(
   timestampMs: number,
   open: number | string,
@@ -49,7 +101,7 @@ function normaliseBars(bars: KLineBar[], limit: number): KLineBar[] {
 }
 
 async function fetchHyperliquid(base: string, interval: CandleInterval, limit: number): Promise<KLineBar[]> {
-  const client = new HyperliquidClient();
+  const client = getHyperliquidClient();
   const endTime = Date.now();
   const startTime = endTime - INTERVAL_MS[interval] * (limit + 2);
   const rows = await client.getCandles({
@@ -65,7 +117,7 @@ async function fetchHyperliquid(base: string, interval: CandleInterval, limit: n
 }
 
 async function fetchBinance(base: string, quote: string, interval: CandleInterval, limit: number): Promise<KLineBar[]> {
-  const client = new BinanceClient();
+  const client = getBinanceClient();
   const rows = await client.getKlines({ symbol: `${base}${quote}`, interval, limit });
   return normaliseBars(
     rows.map((k) => makeBar(k[0], k[1], k[2], k[3], k[4], k[5])),
@@ -74,7 +126,7 @@ async function fetchBinance(base: string, quote: string, interval: CandleInterva
 }
 
 async function fetchBybit(base: string, quote: string, interval: CandleInterval, limit: number): Promise<KLineBar[]> {
-  const client = new BybitClient();
+  const client = getBybitClient();
   const intervalMap: Record<CandleInterval, '1' | '5' | '15' | '60' | '240' | 'D'> = {
     '1m': '1',
     '5m': '5',
@@ -96,7 +148,7 @@ async function fetchBybit(base: string, quote: string, interval: CandleInterval,
 }
 
 async function fetchOkx(base: string, quote: string, interval: CandleInterval, limit: number): Promise<KLineBar[]> {
-  const client = new OkxClient();
+  const client = getOkxClient();
   const barMap: Record<CandleInterval, string> = {
     '1m': '1m',
     '5m': '5m',
@@ -117,7 +169,7 @@ async function fetchOkx(base: string, quote: string, interval: CandleInterval, l
 }
 
 async function fetchBitget(base: string, quote: string, interval: CandleInterval, limit: number): Promise<KLineBar[]> {
-  const client = new BitgetClient();
+  const client = getBitgetClient();
   const granMap: Record<CandleInterval, '1min' | '5min' | '15min' | '1h' | '4h' | '1day'> = {
     '1m': '1min',
     '5m': '5min',
@@ -138,7 +190,7 @@ async function fetchBitget(base: string, quote: string, interval: CandleInterval
 }
 
 async function fetchKucoin(base: string, quote: string, interval: CandleInterval, limit: number): Promise<KLineBar[]> {
-  const client = new KucoinSpotClient();
+  const client = getKucoinClient();
   const typeMap: Record<CandleInterval, '1min' | '5min' | '15min' | '1hour' | '4hour' | '1day'> = {
     '1m': '1min',
     '5m': '5min',
@@ -162,7 +214,7 @@ async function fetchKucoin(base: string, quote: string, interval: CandleInterval
 }
 
 async function fetchGateio(base: string, quote: string, interval: CandleInterval, limit: number): Promise<KLineBar[]> {
-  const client = new GateClient();
+  const client = getGateClient();
   const rows = await client.getSpotCandles({
     currency_pair: `${base}_${quote}`,
     interval,
@@ -175,7 +227,7 @@ async function fetchGateio(base: string, quote: string, interval: CandleInterval
 }
 
 async function fetchCoinbase(base: string, quote: string, interval: CandleInterval, limit: number): Promise<KLineBar[]> {
-  const client = new CoinbaseClient();
+  const client = getCoinbaseClient();
   const effectiveQuote = quote === 'USDT' ? 'USD' : quote;
   const granMap: Record<CandleInterval, 'ONE_MINUTE' | 'FIVE_MINUTE' | 'FIFTEEN_MINUTE' | 'ONE_HOUR' | 'SIX_HOUR' | 'ONE_DAY'> = {
     '1m': 'ONE_MINUTE',
@@ -202,7 +254,7 @@ async function fetchCoinbase(base: string, quote: string, interval: CandleInterv
 }
 
 async function fetchKraken(base: string, quote: string, interval: CandleInterval, limit: number): Promise<KLineBar[]> {
-  const client = new KrakenSpotClient();
+  const client = getKrakenClient();
   const effectiveQuote = quote === 'USDT' ? 'USD' : quote;
   const intervalMap: Record<CandleInterval, 1 | 5 | 15 | 60 | 240 | 1440> = {
     '1m': 1,
@@ -229,7 +281,7 @@ async function fetchKraken(base: string, quote: string, interval: CandleInterval
 }
 
 async function fetchHtx(base: string, quote: string, interval: CandleInterval, limit: number): Promise<KLineBar[]> {
-  const client = new HtxFuturesClient();
+  const client = getHtxClient();
   const periodMap: Record<CandleInterval, '1min' | '5min' | '15min' | '60min' | '4hour' | '1day'> = {
     '1m': '1min',
     '5m': '5min',
@@ -257,8 +309,11 @@ export async function fetchExchangeCandles(
   quote = 'USDT',
 ): Promise<KLineBar[]> {
   const base = symbol.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!base) {
+    throw new Error('Symbol must contain at least one alphanumeric character');
+  }
   const cleanQuote = quote.trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'USDT';
-  const safeLimit = Math.max(10, Math.min(limit, 300));
+  const safeLimit = Number.isFinite(limit) ? Math.max(1, Math.min(Math.trunc(limit), 300)) : 150;
 
   switch (exchange) {
     case 'hyperliquid':

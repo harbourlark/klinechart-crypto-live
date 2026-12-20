@@ -1,31 +1,57 @@
 {
   "name": "klinechart-crypto-live",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Real-time multi-exchange crypto K-line candlestick and technical indicator chart built with KLineChart v9 and TypeScript across Hyperliquid and 9 major exchanges.",
+  "author": "harbourlark",
   "type": "module",
   "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "bin": {
     "klinechart-crypto-live": "./dist/server.js"
   },
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "smoke": "node examples/smoke.mjs",
+    "prepublishOnly": "npm run typecheck && npm run build"
   },
   "keywords": [
     "klinechart",
     "klinecharts",
     "hyperliquid",
+    "hyperliquid-api",
+    "hyperliquid-sdk",
+    "hyperliquid-typescript-sdk",
+    "hyperliquid-javascript-sdk",
+    "binance-api",
+    "binance-typescript-sdk",
+    "crypto-exchange-api",
     "candlestick",
     "ohlcv",
     "technical-indicators",
     "crypto",
     "websocket",
+    "sse",
     "typescript",
     "nodejs",
     "binance",
     "bybit",
-    "okx"
+    "okx",
+    "bitget",
+    "kucoin",
+    "gateio",
+    "coinbase",
+    "kraken",
+    "htx"
   ],
   "engines": {
     "node": ">=20.0.0"
@@ -48,7 +74,13 @@
   },
   "files": [
     "dist",
-    "public"
+    "public",
+    "examples",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "CHANGELOG.md"
   ],
   "repository": {
     "type": "git",
