@@ -11,6 +11,12 @@ import {
   type WebsocketMessageEvent,
 } from '@siebly/hyperliquid-api';
 
+import {
+  buildKLineOverlays,
+  compareCrossExchangeCandles,
+  computeTechnicalLevels,
+  summariseCandles,
+} from './analytics.js';
 import { fetchExchangeCandles } from './exchanges.js';
 import {
   EXCHANGES,
@@ -25,7 +31,7 @@ import {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(__dirname, '..', 'public');
 
-export const PACKAGE_VERSION = '0.1.1';
+export const PACKAGE_VERSION = '0.2.0';
 
 export class HttpError extends Error {
   readonly status: number;
@@ -122,6 +128,35 @@ export function getValidatedParams(params: URLSearchParams): {
   }
 
   return { exchange, symbol, interval, limit };
+}
+
+
+const DEFAULT_COMPARE_EXCHANGES: readonly ExchangeId[] = ['hyperliquid', 'binance', 'okx', 'htx'];
+
+export function parseExchangesParam(raw: string | null): ExchangeId[] {
+  if (raw === null || raw.trim() === '') {
+    return [...DEFAULT_COMPARE_EXCHANGES];
+  }
+  const seen = new Set<ExchangeId>();
+  const result: ExchangeId[] = [];
+  for (const part of raw.split(',')) {
+    const normalized = part.trim().toLowerCase();
+    if (!normalized) continue;
+    if (!isExchangeId(normalized)) {
+      throw new HttpError(
+        400,
+        `Unsupported exchange "${part.trim()}". Supported: ${EXCHANGES.map((e) => e.id).join(', ')}`,
+      );
+    }
+    if (!seen.has(normalized)) {
+      seen.add(normalized);
+      result.push(normalized);
+    }
+  }
+  if (result.length === 0) {
+    throw new HttpError(400, 'Query parameter "exchanges" must include at least one supported exchange');
+  }
+  return result;
 }
 
 async function handleStream(
@@ -270,6 +305,63 @@ export function createKLineChartServer(options: ServerOptions = {}): Server {
         } catch (err) {
           sendJson(res, 502, { exchange, symbol, interval, error: formatError(err) });
         }
+        return;
+      }
+
+
+      if (req.method === 'GET' && url.pathname === '/api/analytics/summary') {
+        const params = parseQuery(req);
+        const { exchange, symbol, interval, limit } = getValidatedParams(params);
+        try {
+          const bars = await fetchExchangeCandles(exchange, symbol, interval, limit);
+          sendJson(res, 200, {
+            exchange,
+            symbol,
+            interval,
+            count: bars.length,
+            summary: summariseCandles(bars),
+            levels: computeTechnicalLevels(bars),
+            overlays: buildKLineOverlays(bars),
+          });
+        } catch (err) {
+          sendJson(res, 502, { exchange, symbol, interval, error: formatError(err) });
+        }
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/analytics/compare') {
+        const params = parseQuery(req);
+        const { symbol, interval, limit } = getValidatedParams(params);
+        const exchanges = parseExchangesParam(params.get('exchanges'));
+        const settled = await Promise.allSettled(
+          exchanges.map(async (exchange) => ({
+            exchange,
+            bars: await fetchExchangeCandles(exchange, symbol, interval, limit),
+          })),
+        );
+        const seriesByExchange: Partial<Record<ExchangeId, KLineBar[]>> = {};
+        const errors: Partial<Record<ExchangeId, string>> = {};
+        for (let i = 0; i < settled.length; i += 1) {
+          const outcome = settled[i];
+          const exchange = exchanges[i];
+          if (outcome.status === 'fulfilled') {
+            seriesByExchange[exchange] = outcome.value.bars;
+          } else {
+            errors[exchange] = formatError(outcome.reason);
+          }
+        }
+        const comparison = compareCrossExchangeCandles(seriesByExchange);
+        if (comparison.venues.length === 0) {
+          sendJson(res, 502, { symbol, interval, exchanges, errors });
+          return;
+        }
+        sendJson(res, 200, {
+          symbol,
+          interval,
+          exchanges,
+          comparison,
+          errors,
+        });
         return;
       }
 

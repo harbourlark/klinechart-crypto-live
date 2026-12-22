@@ -3,6 +3,7 @@ export {
   createKLineChartServer,
   startServer,
   getValidatedParams,
+  parseExchangesParam,
   HttpError,
   PACKAGE_VERSION,
   type ServerOptions,
@@ -17,3 +18,18 @@ export {
   type KLineBar,
   type ExchangeMeta,
 } from './types.js';
+export {
+  toKLineData,
+  summariseCandles,
+  computeTechnicalLevels,
+  buildKLineOverlays,
+  compareCrossExchangeCandles,
+  type KLineDataBar,
+  type CandleSummary,
+  type BollingerBands,
+  type TechnicalLevelsOptions,
+  type TechnicalLevels,
+  type KLineOverlayDescriptor,
+  type ExchangeCandleSnapshot,
+  type CrossExchangeComparison,
+} from './analytics.js';

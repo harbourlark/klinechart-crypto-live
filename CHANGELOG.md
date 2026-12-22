@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 (2026-12-22)
+
+- Add pure zero-network `klinechart-crypto-live/analytics` subpath exporting `toKLineData`, `summariseCandles`, `computeTechnicalLevels`, `buildKLineOverlays`, and `compareCrossExchangeCandles`.
+- Add typed HTTP analytics routes `GET /api/analytics/summary` (OHLCV summary, SMA/EMA/RSI/ATR/Bollinger levels, and KLineChart v9 `horizontalStraightLine` overlay descriptors) and `GET /api/analytics/compare` (cross-exchange close dispersion in bps across selected venues).
+- Export `parseExchangesParam` with strict HTTP 400 validation for comma-separated exchange lists.
+- Add deterministic zero-network `node:test` unit suite (`tests/analytics.test.mjs`) wired into `npm test`, `prepublishOnly`, and Node 20/22 CI.
+- Extend `examples/smoke.mjs` to 10 live mainnet checks covering `/api/analytics/summary`, `/api/analytics/compare`, and comparison validation.
+
 ## 0.1.1 (2026-12-20)
 
 - Lazily cache and reuse per-exchange Siebly REST clients in `src/exchanges.ts`, and reject blank symbols.

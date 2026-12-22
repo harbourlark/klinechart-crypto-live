@@ -50,6 +50,14 @@ npm start
 
 Open `http://127.0.0.1:3090` in your browser.
 
+### Unit tests (zero network)
+
+```bash
+npm test
+```
+
+Runs the deterministic `node:test` suite in `tests/analytics.test.mjs` covering KLineChart bar normalisation, candle summaries, technical levels (SMA, EMA, RSI, ATR, Bollinger bands), overlay descriptors, cross-exchange dispersion, and query parameter validation.
+
 ### Live mainnet smoke test (zero API keys)
 
 ```bash
@@ -81,6 +89,8 @@ node dist/server.js --host 0.0.0.0 --port 4000
 | `/api/health` | `GET` | `200 application/json` | Server health, version, and exchange count |
 | `/api/exchanges` | `GET` | `200 application/json` | Supported exchanges, feed modes, and SDK packages |
 | `/api/candles` | `GET` | `200 application/json` | Historical KLineChart-formatted OHLCV bars |
+| `/api/analytics/summary` | `GET` | `200 application/json` | OHLCV summary, SMA/EMA/RSI/ATR/Bollinger levels, and KLineChart overlay descriptors |
+| `/api/analytics/compare` | `GET` | `200 application/json` | Cross-exchange close comparison and dispersion in bps across selected venues |
 | `/api/stream` | `GET` | `200 text/event-stream` | Live SSE stream (`ready`, `bar`, `ctx`, `error` events) |
 
 Query parameters for `/api/candles` and `/api/stream`:
@@ -106,6 +116,25 @@ console.log('Latest Hyperliquid BTC bar:', bars.at(-1));
 
 const { host, port } = await startServer({ host: '127.0.0.1', port: 3090 });
 console.log(`Chart server ready at http://${host}:${port}`);
+```
+
+### Pure analytics subpath (`klinechart-crypto-live/analytics`)
+
+Import the zero-network analytics helpers directly if you already fetch OHLCV bars and want KLineChart v9 `KLineData` arrays, technical levels, or `horizontalStraightLine` overlay descriptors:
+
+```ts
+import {
+  toKLineData,
+  summariseCandles,
+  computeTechnicalLevels,
+  buildKLineOverlays,
+  compareCrossExchangeCandles,
+} from 'klinechart-crypto-live/analytics';
+
+const klineData = toKLineData(bars); // ready for chart.applyNewData(klineData)
+const summary = summariseCandles(bars);
+const levels = computeTechnicalLevels(bars, { smaPeriod: 20, rsiPeriod: 14 });
+const overlays = buildKLineOverlays(bars); // ready for chart.createOverlay(...)
 ```
 
 ## Supported exchanges and Siebly SDKs

@@ -1,6 +1,6 @@
 {
   "name": "klinechart-crypto-live",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Real-time multi-exchange crypto K-line candlestick and technical indicator chart built with KLineChart v9 and TypeScript across Hyperliquid and 9 major exchanges.",
   "author": "harbourlark",
   "type": "module",
@@ -12,6 +12,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./analytics": {
+      "types": "./dist/analytics.d.ts",
+      "import": "./dist/analytics.js"
+    },
     "./package.json": "./package.json"
   },
   "bin": {
@@ -20,9 +24,10 @@
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
     "start": "node dist/server.js",
     "smoke": "node examples/smoke.mjs",
-    "prepublishOnly": "npm run typecheck && npm run build"
+    "prepublishOnly": "npm run typecheck && npm run build && npm test"
   },
   "keywords": [
     "klinechart",
