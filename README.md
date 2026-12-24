@@ -1,6 +1,7 @@
 # klinechart-crypto-live
 
 [![CI](https://github.com/harbourlark/klinechart-crypto-live/actions/workflows/ci.yml/badge.svg)](https://github.com/harbourlark/klinechart-crypto-live/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/klinechart-crypto-live.svg)](https://www.npmjs.com/package/klinechart-crypto-live)
 [![Node.js >= 20](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen.svg)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue.svg)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
@@ -39,6 +40,12 @@ It loads historical OHLCV bars and streams live updates across Hyperliquid and 9
 - **Zero frontend bundler**: static `public/index.html` served directly by the Node HTTP server.
 
 ## Quick start
+
+Install from npm:
+
+```bash
+npm install klinechart-crypto-live
+```
 
 ```bash
 git clone https://github.com/harbourlark/klinechart-crypto-live.git
